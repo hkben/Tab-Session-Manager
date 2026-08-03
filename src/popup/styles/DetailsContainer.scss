@@ -113,6 +113,11 @@
 
     .tabs {
       margin-left: 32px;
+
+      .tabsVirtualList {
+        overflow-x: hidden !important;
+      }
+
       .tabContainer {
         .tabButton {
           display: flex;

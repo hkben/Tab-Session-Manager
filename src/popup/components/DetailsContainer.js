@@ -10,9 +10,14 @@ import WindowMenuItems from "./WindowMenuItems";
 import WindowIcon from "../icons/window.svg";
 import WindowIncognitoChromeIcon from "../icons/window_incognito_chrome.svg";
 import WindowIncognitoFirefoxIcon from "../icons/window_incognito_firefox.svg";
+import { FixedSizeList as List } from "react-window";
 
 import "../styles/DetailsContainer.scss";
 import Highlighter from "react-highlight-words";
+
+const TAB_ITEM_HEIGHT = 28;
+const TAB_MAX_VISIBLE_ROWS = 100;
+const TAB_VIRTUALIZE_THRESHOLD = 1;
 
 const FavIcon = props => (
   <img
@@ -75,6 +80,21 @@ const TabContainer = props => {
   );
 };
 
+const VirtualizedTabRow = ({ index, style, data }) => {
+  const tab = data.tabs[index];
+  return (
+    <div style={style}>
+      <TabContainer
+        tab={tab}
+        windowId={data.windowId}
+        allTabsNumber={data.allTabsNumber}
+        searchWords={data.searchWords}
+        handleRemoveTab={data.handleRemoveTab}
+      />
+    </div>
+  );
+};
+
 class WindowContainer extends Component {
   constructor(props) {
     super(props);
@@ -124,6 +144,9 @@ class WindowContainer extends Component {
     } = this.props;
     const sortedTabs = Object.values(tabs).sort((a, b) => a.index - b.index);
     const isIncognito = Object.values(tabs)[0].incognito;
+    const shouldVirtualizeTabs = sortedTabs.length >= TAB_VIRTUALIZE_THRESHOLD;
+    const virtualizedTabsHeight =
+      Math.min(sortedTabs.length, TAB_MAX_VISIBLE_ROWS) * TAB_ITEM_HEIGHT;
 
     return (
       <div className={`windowContainer ${this.state.isCollapsed ? "isCollapsed" : ""}`}>
@@ -160,16 +183,35 @@ class WindowContainer extends Component {
           </div>
         </div>
         <div className="tabs">
-          {Object.values(sortedTabs).map(tab => (
-            <TabContainer
-              tab={tab}
-              windowId={windowId}
-              allTabsNumber={allTabsNumber}
-              searchWords={searchWords}
-              handleRemoveTab={handleRemoveTab}
-              key={tab.id}
-            />
-          ))}
+          {shouldVirtualizeTabs ? (
+            <List
+              className="tabsVirtualList scrollbar"
+              itemCount={sortedTabs.length}
+              itemSize={TAB_ITEM_HEIGHT}
+              height={virtualizedTabsHeight}
+              width="100%"
+              itemData={{
+                tabs: sortedTabs,
+                windowId,
+                allTabsNumber,
+                searchWords,
+                handleRemoveTab
+              }}
+            >
+              {VirtualizedTabRow}
+            </List>
+          ) : (
+            sortedTabs.map(tab => (
+              <TabContainer
+                tab={tab}
+                windowId={windowId}
+                allTabsNumber={allTabsNumber}
+                searchWords={searchWords}
+                handleRemoveTab={handleRemoveTab}
+                key={tab.id}
+              />
+            ))
+          )}
         </div>
       </div>
     );
